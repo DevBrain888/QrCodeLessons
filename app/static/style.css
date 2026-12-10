@@ -2,6 +2,61 @@ body {
   background-color: var(--bs-body-bg);
 }
 
+.flatpickr-calendar {
+  z-index: 1060;
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--bs-border-radius-lg);
+  background: var(--bs-body-bg);
+  box-shadow: var(--bs-box-shadow-lg);
+  font-family: var(--bs-body-font-family);
+}
+
+.flatpickr-months .flatpickr-month,
+.flatpickr-weekdays,
+span.flatpickr-weekday {
+  background: var(--bs-body-bg);
+  color: var(--bs-body-color);
+  fill: var(--bs-body-color);
+}
+
+.flatpickr-current-month .flatpickr-monthDropdown-months,
+.flatpickr-current-month input.cur-year,
+.flatpickr-day {
+  color: var(--bs-body-color);
+}
+
+.flatpickr-day:hover,
+.flatpickr-day:focus {
+  border-color: var(--bs-primary-bg-subtle);
+  background: var(--bs-primary-bg-subtle);
+}
+
+.flatpickr-day.today {
+  border-color: var(--bs-primary);
+}
+
+.flatpickr-day.selected,
+.flatpickr-day.startRange,
+.flatpickr-day.endRange,
+.flatpickr-day.selected:hover,
+.flatpickr-day.startRange:hover,
+.flatpickr-day.endRange:hover {
+  border-color: var(--bs-primary);
+  background: var(--bs-primary);
+  color: var(--bs-white);
+}
+
+.flatpickr-time input,
+.flatpickr-time .flatpickr-time-separator,
+.flatpickr-time .flatpickr-am-pm {
+  color: var(--bs-body-color);
+}
+
+.flatpickr-time input:hover,
+.flatpickr-time .flatpickr-am-pm:hover {
+  background: var(--bs-primary-bg-subtle);
+}
+
 .ts-wrapper {
   width: 100%;
 }

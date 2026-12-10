@@ -58,6 +58,12 @@ app/
   static/
     style.css
     bootstrap.min.css
+    flatpickr.min.css
+    flatpickr.min.js
+    flatpickr-ru.js
+    flatpickr.LICENSE.md
+    tom-select.bootstrap5.min.css
+    tom-select.complete.min.js
 seed.py                  # демо-данные
 pyproject.toml           # метаданные проекта и прямые зависимости
 uv.lock                  # зафиксированные версии зависимостей

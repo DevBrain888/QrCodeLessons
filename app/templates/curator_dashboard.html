@@ -26,11 +26,11 @@
       </div>
       <div class="col-md-3">
         <label class="form-label" for="from_date">С даты</label>
-        <input class="form-control" type="date" id="from_date" name="from_date" value="{{ default_from_date }}" required>
+        <input class="form-control" type="text" id="from_date" name="from_date" value="{{ default_from_date }}" data-flatpickr="date" autocomplete="off" required>
       </div>
       <div class="col-md-3">
         <label class="form-label" for="to_date">По дату</label>
-        <input class="form-control" type="date" id="to_date" name="to_date" value="{{ default_to_date }}" required>
+        <input class="form-control" type="text" id="to_date" name="to_date" value="{{ default_to_date }}" data-flatpickr="date" autocomplete="off" required>
       </div>
       <div class="col-md-3">
         <button class="btn btn-primary w-100" type="submit">Скачать CSV</button>

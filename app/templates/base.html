@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}QR-посещаемость{% endblock %}</title>
     <link href="/static/bootstrap.min.css" rel="stylesheet">
+    <link href="/static/flatpickr.min.css" rel="stylesheet">
     <link href="/static/tom-select.bootstrap5.min.css" rel="stylesheet">
     <link href="/static/style.css" rel="stylesheet">
   </head>
@@ -15,6 +16,33 @@
       {% endif %}
       {% block content %}{% endblock %}
     </main>
+    <script src="/static/flatpickr.min.js"></script>
+    <script src="/static/flatpickr-ru.js"></script>
+    <script>
+      document.querySelectorAll("[data-flatpickr]").forEach((input) => {
+        const includeTime = input.dataset.flatpickr === "datetime";
+        const originalId = input.id;
+        const instance = flatpickr(input, {
+          allowInput: false,
+          altInput: true,
+          altInputClass: "form-control",
+          altFormat: includeTime ? "d.m.Y H:i" : "d.m.Y",
+          dateFormat: includeTime ? "Y-m-d\\TH:i" : "Y-m-d",
+          disableMobile: true,
+          enableTime: includeTime,
+          locale: flatpickr.l10ns.ru,
+          minuteIncrement: 1,
+          time_24hr: true,
+        });
+
+        if (instance.altInput) {
+          instance.altInput.id = originalId;
+          instance.altInput.required = input.required;
+          input.removeAttribute("id");
+          input.required = false;
+        }
+      });
+    </script>
     <script src="/static/tom-select.complete.min.js"></script>
     <script>
       function enhanceSelect(select) {
