@@ -1,14 +1,16 @@
 import csv
-from io import StringIO
+from io import BytesIO, StringIO
 from urllib.parse import quote
 
-from fastapi.responses import StreamingResponse
+from fastapi.responses import Response, StreamingResponse
+from openpyxl import Workbook
 from sqlalchemy.orm import Session
 
 from app.models import Attendance, Lesson, Student
 
 
 HEADERS = ["ФИО", "Группа", "Дисциплина", "Дата", "Время отметки", "Статус"]
+XLSX_MEDIA_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
 
 def _lesson_rows(db: Session, lesson: Lesson) -> list[list[str]]:
@@ -82,6 +84,29 @@ def csv_response(rows: list[list[str]], filename: str) -> StreamingResponse:
         headers={
             "Content-Disposition": (
                 'attachment; filename="attendance.csv"; '
+                f"filename*=UTF-8''{encoded_filename}"
+            )
+        },
+    )
+
+
+def xlsx_response(rows: list[list[str]], filename: str) -> Response:
+    workbook = Workbook()
+    worksheet = workbook.active
+    worksheet.title = "Посещаемость"
+    worksheet.append(HEADERS)
+    for row in rows:
+        worksheet.append(row)
+
+    buffer = BytesIO()
+    workbook.save(buffer)
+    encoded_filename = quote(filename, safe="")
+    return Response(
+        buffer.getvalue(),
+        media_type=XLSX_MEDIA_TYPE,
+        headers={
+            "Content-Disposition": (
+                'attachment; filename="attendance.xlsx"; '
                 f"filename*=UTF-8''{encoded_filename}"
             )
         },

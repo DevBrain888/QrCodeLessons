@@ -231,10 +231,12 @@ Attendance
 | POST | `/lessons` | teacher | создать занятие + `qr_token` |
 | GET | `/curator/lessons/new?group_name=...` | curator (своя группа) | форма создания занятия |
 | POST | `/curator/lessons` | curator (своя группа) | создать занятие от имени куратора |
-| GET | `/lessons/{id}` | teacher (своё), curator (свои группы) | QR + список + кнопка CSV |
+| GET | `/lessons/{id}` | teacher (своё), curator (свои группы) | QR + список + экспорт CSV/XLSX |
 | GET | `/lessons/{id}/qr.png` | teacher (своё), curator (своё созданное занятие) | PNG QR-кода |
 | GET | `/lessons/{id}/export.csv` | teacher (своё), curator (свои группы) | CSV по занятию |
+| GET | `/lessons/{id}/export.xlsx` | teacher (своё), curator (свои группы) | Excel по занятию |
 | GET | `/curator/export.csv` | curator | CSV по группе за период |
+| GET | `/curator/export.xlsx` | curator | Excel по группе за период |
 | GET | `/mark/{qr_token}` | все | страница отметки (dropdown группы) |
 | POST | `/mark/{qr_token}` | все | обработка отметки |
 
@@ -255,15 +257,15 @@ def qr_png(url: str) -> Response:
 
 ---
 
-## 9. CSV-экспорт
+## 9. CSV и Excel-экспорт
 
-Единственный формат отчёта. PDF **не делаем**.
+Форматы отчёта — CSV и `.xlsx`. PDF **не делаем**.
 
-- Разделитель `;` (для Excel в русской локали).
-- Кодировка `utf-8-sig` или BOM `\ufeff` в начале — иначе Excel ломает кириллицу.
-- Заголовки: `ФИО;Группа;Дисциплина;Дата;Время отметки;Статус`.
+- CSV использует разделитель `;` и UTF-8 с BOM для корректного открытия в Excel.
+- Заголовки обоих форматов: `ФИО`, `Группа`, `Дисциплина`, `Дата`, `Время отметки`, `Статус`.
 - Отсутствующие: время пустое, статус `отсутствует`.
-- Имя файла: `attendance_lesson_{id}.csv` / `attendance_{group}_{from}_{to}.csv`.
+- XLSX содержит те же данные и порядок строк, что и CSV.
+- Имена файлов: `attendance_lesson_{id}.csv` / `.xlsx` и `attendance_{group}_{from}_{to}.csv` / `.xlsx`.
 
 ```python
 import csv, io
@@ -344,8 +346,8 @@ def csv_response(rows: list[list[str]], filename: str) -> StreamingResponse:
 - [ ] 0–10 мин — «вовремя»; 10–15 — «опоздал»; >15 — отказ.
 - [ ] Повторная отметка отклоняется (и проверкой, и constraint).
 - [ ] Список занятия: ФИО, время, статус; отсутствующие — «отсутствует».
-- [ ] CSV открывается в Excel без кракозябр; поля и разделитель по §9.
-- [ ] Куратор выгружает CSV по группе за период.
+- [ ] CSV и XLSX открываются в Excel; поля и строки соответствуют §9.
+- [ ] Куратор выгружает CSV или XLSX по группе за период.
 - [ ] Локальная `bootstrap.min.css` лежит в `static/`, страница не «голая» без интернета.
 - [ ] Демо-сценарий (см. §14) проходит без падений.
 

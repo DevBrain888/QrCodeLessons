@@ -44,8 +44,9 @@
         <label class="form-label" for="to_date">По дату</label>
         <input class="form-control" type="text" id="to_date" name="to_date" value="{{ default_to_date }}" data-flatpickr="date" autocomplete="off" required>
       </div>
-      <div class="col-md-3">
-        <button class="btn btn-primary w-100" type="submit">Скачать CSV</button>
+      <div class="col-md-3 d-grid gap-2">
+        <button class="btn btn-primary" type="submit">Скачать CSV</button>
+        <button class="btn btn-outline-primary" type="submit" formaction="/curator/export.xlsx">Скачать Excel (.xlsx)</button>
       </div>
     </form>
   </div>

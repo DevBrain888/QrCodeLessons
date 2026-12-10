@@ -13,7 +13,12 @@ from app.models import Attendance, Base, Curator, Lesson, Student, Teacher
 from app.services.attendance import AttendanceError, mark_attendance
 from app.services.auth import current_role, current_user_id, require_curator, require_teacher
 from app.services.clock import now
-from app.services.csv_export import csv_response, curator_csv_rows, lesson_csv_rows
+from app.services.csv_export import (
+    csv_response,
+    curator_csv_rows,
+    lesson_csv_rows,
+    xlsx_response,
+)
 from app.services.qr import qr_png
 
 
@@ -363,6 +368,34 @@ def export_lesson(lesson_id: int, request: Request, db: Session = Depends(get_db
     return csv_response(rows, f"attendance_lesson_{lesson.id}.csv")
 
 
+@app.get("/lessons/{lesson_id}/export.xlsx")
+def export_lesson_xlsx(lesson_id: int, request: Request, db: Session = Depends(get_db)):
+    role = current_role(request)
+    user_id = current_user_id(request)
+    if role is None or user_id is None:
+        return RedirectResponse("/login", status_code=303)
+
+    lesson = db.query(Lesson).filter(Lesson.id == lesson_id).first()
+    if lesson is None:
+        raise HTTPException(status_code=404, detail="Занятие не найдено")
+
+    if role == "teacher":
+        if lesson.teacher_id != user_id:
+            raise HTTPException(status_code=403, detail="Нет доступа к этому занятию")
+    else:
+        curator = db.query(Curator).filter(Curator.id == user_id).first()
+        allowed_groups = (
+            {name.strip() for name in curator.group_names.split(",") if name.strip()}
+            if curator is not None
+            else set()
+        )
+        if lesson.group_name not in allowed_groups:
+            raise HTTPException(status_code=403, detail="Нет доступа к этому занятию")
+
+    rows = lesson_csv_rows(db, lesson)
+    return xlsx_response(rows, f"attendance_lesson_{lesson.id}.xlsx")
+
+
 @app.get("/curator/export.csv")
 def export_curator_group(
     request: Request,
@@ -400,6 +433,45 @@ def export_curator_group(
     rows = curator_csv_rows(db, lessons)
     filename = f"attendance_{group_name}_{from_date.isoformat()}_{to_date.isoformat()}.csv"
     return csv_response(rows, filename)
+
+
+@app.get("/curator/export.xlsx")
+def export_curator_group_xlsx(
+    request: Request,
+    group_name: str,
+    from_date: date,
+    to_date: date,
+    db: Session = Depends(get_db),
+):
+    curator_id = require_curator(request)
+    if isinstance(curator_id, RedirectResponse):
+        return curator_id
+    curator = db.query(Curator).filter(Curator.id == curator_id).first()
+    if curator is None:
+        request.session.clear()
+        return RedirectResponse("/login", status_code=303)
+
+    allowed_groups = {name.strip() for name in curator.group_names.split(",") if name.strip()}
+    if group_name not in allowed_groups:
+        raise HTTPException(status_code=403, detail="Нет доступа к этой группе")
+    if from_date > to_date:
+        raise HTTPException(status_code=400, detail="Начало периода не может быть позже его окончания.")
+
+    start_at = datetime.combine(from_date, time.min)
+    end_at = datetime.combine(to_date + timedelta(days=1), time.min)
+    lessons = (
+        db.query(Lesson)
+        .filter(
+            Lesson.group_name == group_name,
+            Lesson.starts_at >= start_at,
+            Lesson.starts_at < end_at,
+        )
+        .order_by(Lesson.starts_at)
+        .all()
+    )
+    rows = curator_csv_rows(db, lessons)
+    filename = f"attendance_{group_name}_{from_date.isoformat()}_{to_date.isoformat()}.xlsx"
+    return xlsx_response(rows, filename)
 
 
 @app.get("/mark/{qr_token}")
