@@ -13,6 +13,18 @@
 
 <div class="card shadow-sm mb-4">
   <div class="card-body">
+    <h2 class="h5">Провести классный час</h2>
+    <p class="text-muted">Выберите свою группу и укажите время начала.</p>
+    <div class="d-flex gap-2 flex-wrap">
+      {% for group in groups %}
+      <a class="btn btn-primary" href="/curator/lessons/new?group_name={{ group|urlencode }}">Провести для {{ group }}</a>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<div class="card shadow-sm mb-4">
+  <div class="card-body">
     <h2 class="h5">Выгрузить отчёт по группе</h2>
     <p class="text-muted">Выберите группу и период. В отчёт попадут все занятия и студенты группы за эти даты.</p>
     <form method="get" action="/curator/export.csv" class="row g-3 align-items-end">

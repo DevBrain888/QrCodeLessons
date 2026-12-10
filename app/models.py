@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import ForeignKey, Integer, String, UniqueConstraint
+from sqlalchemy import CheckConstraint, ForeignKey, Integer, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
@@ -33,9 +33,19 @@ class Curator(Base):
 
 class Lesson(Base):
     __tablename__ = "lessons"
+    __table_args__ = (
+        CheckConstraint(
+            "(teacher_id IS NOT NULL AND created_by_curator_id IS NULL) "
+            "OR (teacher_id IS NULL AND created_by_curator_id IS NOT NULL)",
+            name="ck_lesson_creator",
+        ),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    teacher_id: Mapped[int] = mapped_column(ForeignKey("teachers.id"), nullable=False)
+    teacher_id: Mapped[int | None] = mapped_column(ForeignKey("teachers.id"), nullable=True)
+    created_by_curator_id: Mapped[int | None] = mapped_column(
+        ForeignKey("curators.id"), nullable=True
+    )
     discipline: Mapped[str] = mapped_column(String, nullable=False)
     group_name: Mapped[str] = mapped_column(String, nullable=False)
     starts_at: Mapped[datetime] = mapped_column(nullable=False)

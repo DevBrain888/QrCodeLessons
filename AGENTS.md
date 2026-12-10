@@ -52,6 +52,7 @@ app/
     teacher_dashboard.html
     curator_dashboard.html
     lesson_new.html
+    curator_lesson_new.html
     lesson_detail.html
     mark.html
     mark_result.html
@@ -96,7 +97,7 @@ uv run uvicorn app.main:app --reload
 |---|---|---|---|
 | **Студент** | без входа, открывает `/mark/{qr_token}` | страницу отметки | выбрать себя из списка своей группы и отметиться |
 | **Преподаватель** | `/login`: роль + ФИО из списка | свои занятия | создать занятие, показать QR, список отметившихся, CSV по занятию |
-| **Куратор** | `/login`: роль + ФИО из списка | занятия и отметки **своих групп** по всем предметам | CSV по группе за период |
+| **Куратор** | `/login`: роль + ФИО из списка | занятия и отметки **своих групп** по всем предметам | провести классный час для своей группы, показать QR и скачать CSV |
 
 **Авторизация — только через `SessionMiddleware` и `if/else`.** Никаких JWT, OAuth, DI-контейнеров, хеширования паролей. В презентации прямо говорим: «в продакшене — нормальная аутентификация, в прототипе — упрощённая».
 
@@ -124,7 +125,8 @@ if role != "teacher":
 
 Проверка «свой/чужой» — тоже if/else:
 - преподаватель видит только `Lesson.teacher_id == request.session["user_id"]`;
-- куратор видит только `Lesson.group_name IN curator.group_names`.
+- куратор видит и создаёт занятия только для `Lesson.group_name IN curator.group_names`;
+- занятие куратора хранит `created_by_curator_id`, не привязано к преподавателю, дисциплина всегда `Классный час`.
 
 `GET /logout` → `request.session.clear()`.
 
@@ -159,8 +161,9 @@ Curator
 
 Lesson
 - id             PK
-- teacher_id     FK -> Teacher.id
-- discipline     str
+- teacher_id     FK -> Teacher.id, nullable для занятия куратора
+- created_by_curator_id FK -> Curator.id, nullable для занятия преподавателя
+- discipline     str   # предмет преподавателя или "Классный час" для занятия куратора
 - group_name     str
 - starts_at      datetime
 - window_minutes int  = 15   # общее окно отметки
@@ -176,6 +179,8 @@ Attendance
 - status      str   # "вовремя" | "опоздал"
 - UniqueConstraint(lesson_id, student_id)   # ЗАЩИТА ОТ ДУБЛЕЙ
 ```
+
+Для занятия заполнено ровно одно поле владельца: `teacher_id` для занятия преподавателя или `created_by_curator_id` для занятия куратора. Куратор выбирает только свою группу; предмет для классного часа не выбирается.
 
 **Почему `student_id`, а не ФИО-строка:** студент выбирает себя из dropdown → сохраняется id → уникальный constraint ловит дубли железно. Нормализация строк не нужна, свободного ввода ФИО нет.
 
@@ -224,8 +229,10 @@ Attendance
 | GET | `/logout` | все | очистить сессию |
 | GET | `/lessons/new` | teacher | форма создания занятия |
 | POST | `/lessons` | teacher | создать занятие + `qr_token` |
+| GET | `/curator/lessons/new?group_name=...` | curator (своя группа) | форма создания занятия |
+| POST | `/curator/lessons` | curator (своя группа) | создать занятие от имени куратора |
 | GET | `/lessons/{id}` | teacher (своё), curator (свои группы) | QR + список + кнопка CSV |
-| GET | `/lessons/{id}/qr.png` | teacher | PNG QR-кода |
+| GET | `/lessons/{id}/qr.png` | teacher (своё), curator (своё созданное занятие) | PNG QR-кода |
 | GET | `/lessons/{id}/export.csv` | teacher (своё), curator (свои группы) | CSV по занятию |
 | GET | `/curator/export.csv` | curator | CSV по группе за период |
 | GET | `/mark/{qr_token}` | все | страница отметки (dropdown группы) |
@@ -329,6 +336,7 @@ def csv_response(rows: list[list[str]], filename: str) -> StreamingResponse:
 - [ ] `/login` сохраняет роль в сессию, `/logout` очищает.
 - [ ] Преподаватель видит только свои занятия; куратор — только свои группы.
 - [ ] Преподаватель создаёт занятие → `qr_token` генерируется.
+- [ ] Куратор создаёт классный час только для своей группы и получает QR-код.
 - [ ] QR на карточке занятия и `/lessons/{id}/qr.png` отдают корректное изображение.
 - [ ] Ссылка из QR открывает `/mark/{qr_token}`.
 - [ ] Dropdown на странице отметки содержит студентов нужной группы.

@@ -1,13 +1,14 @@
 import secrets
 from datetime import timedelta
 
-from app.database import SessionLocal, engine
+from app.database import SessionLocal, engine, migrate_lesson_creator_schema
 from app.models import Attendance, Base, Curator, Lesson, Student, Teacher
 from app.services.clock import now
 
 
 def seed() -> None:
     Base.metadata.create_all(bind=engine)
+    migrate_lesson_creator_schema(engine)
     db = SessionLocal()
     try:
         db.query(Attendance).delete()

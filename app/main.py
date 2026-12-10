@@ -8,7 +8,7 @@ from fastapi.templating import Jinja2Templates
 from starlette.middleware.sessions import SessionMiddleware
 from sqlalchemy.orm import Session
 
-from app.database import engine, get_db
+from app.database import engine, get_db, migrate_lesson_creator_schema
 from app.models import Attendance, Base, Curator, Lesson, Student, Teacher
 from app.services.attendance import AttendanceError, mark_attendance
 from app.services.auth import current_role, current_user_id, require_curator, require_teacher
@@ -27,6 +27,11 @@ templates = Jinja2Templates(directory="app/templates")
 @app.on_event("startup")
 def create_database() -> None:
     Base.metadata.create_all(bind=engine)
+    migrate_lesson_creator_schema(engine)
+
+
+def parse_group_names(group_names: str) -> set[str]:
+    return {name.strip() for name in group_names.split(",") if name.strip()}
 
 
 @app.get("/health")
@@ -144,6 +149,34 @@ def new_lesson_page(request: Request, db: Session = Depends(get_db)):
     )
 
 
+@app.get("/curator/lessons/new")
+def curator_new_lesson_page(
+    request: Request,
+    group_name: str,
+    db: Session = Depends(get_db),
+):
+    curator_id = require_curator(request)
+    if isinstance(curator_id, RedirectResponse):
+        return curator_id
+    curator = db.query(Curator).filter(Curator.id == curator_id).first()
+    if curator is None:
+        request.session.clear()
+        return RedirectResponse("/login", status_code=303)
+
+    allowed_groups = parse_group_names(curator.group_names)
+    if group_name not in allowed_groups:
+        raise HTTPException(status_code=403, detail="Нет доступа к этой группе")
+
+    return templates.TemplateResponse(
+        request,
+        "curator_lesson_new.html",
+        {
+            "group_name": group_name,
+            "default_start": now().strftime("%Y-%m-%dT%H:%M"),
+        },
+    )
+
+
 @app.post("/lessons")
 def create_lesson(
     request: Request,
@@ -158,7 +191,7 @@ def create_lesson(
     if teacher is None:
         request.session.clear()
         return RedirectResponse("/login", status_code=303)
-    allowed_groups = {name.strip() for name in teacher.group_names.split(",") if name.strip()}
+    allowed_groups = parse_group_names(teacher.group_names)
     if group_name not in allowed_groups:
         request.session["flash"] = "Выберите группу, которую ведёт преподаватель."
         return RedirectResponse("/lessons/new", status_code=303)
@@ -166,6 +199,39 @@ def create_lesson(
     lesson = Lesson(
         teacher_id=teacher.id,
         discipline=teacher.discipline,
+        group_name=group_name,
+        starts_at=starts_at,
+        qr_token=secrets.token_urlsafe(16),
+    )
+    db.add(lesson)
+    db.commit()
+    db.refresh(lesson)
+    return RedirectResponse(f"/lessons/{lesson.id}", status_code=303)
+
+
+@app.post("/curator/lessons")
+def create_curator_lesson(
+    request: Request,
+    group_name: str = Form(...),
+    starts_at: datetime = Form(...),
+    db: Session = Depends(get_db),
+):
+    curator_id = require_curator(request)
+    if isinstance(curator_id, RedirectResponse):
+        return curator_id
+    curator = db.query(Curator).filter(Curator.id == curator_id).first()
+    if curator is None:
+        request.session.clear()
+        return RedirectResponse("/login", status_code=303)
+
+    allowed_groups = parse_group_names(curator.group_names)
+    if group_name not in allowed_groups:
+        raise HTTPException(status_code=403, detail="Нет доступа к этой группе")
+
+    lesson = Lesson(
+        teacher_id=None,
+        created_by_curator_id=curator.id,
+        discipline="Классный час",
         group_name=group_name,
         starts_at=starts_at,
         qr_token=secrets.token_urlsafe(16),
@@ -197,6 +263,7 @@ def lesson_detail(lesson_id: int, request: Request, db: Session = Depends(get_db
         )
         if lesson.group_name not in allowed_groups:
             raise HTTPException(status_code=403, detail="Нет доступа к этому занятию")
+        can_manage = lesson.created_by_curator_id == user_id
     elif not can_manage:
         raise HTTPException(status_code=403, detail="Нет доступа к этому занятию")
 
@@ -239,16 +306,31 @@ def lesson_detail(lesson_id: int, request: Request, db: Session = Depends(get_db
 
 @app.get("/lessons/{lesson_id}/qr.png")
 def lesson_qr(lesson_id: int, request: Request, db: Session = Depends(get_db)):
-    teacher_id = require_teacher(request)
-    if isinstance(teacher_id, RedirectResponse):
-        return teacher_id
-    lesson = (
-        db.query(Lesson)
-        .filter(Lesson.id == lesson_id, Lesson.teacher_id == teacher_id)
-        .first()
-    )
+    role = current_role(request)
+    user_id = current_user_id(request)
+    if role is None or user_id is None:
+        return RedirectResponse("/login", status_code=303)
+
+    lesson = db.query(Lesson).filter(Lesson.id == lesson_id).first()
     if lesson is None:
         raise HTTPException(status_code=404, detail="Занятие не найдено")
+
+    if role == "teacher":
+        if lesson.teacher_id != user_id:
+            raise HTTPException(status_code=403, detail="Нет доступа к этому занятию")
+    else:
+        curator = db.query(Curator).filter(Curator.id == user_id).first()
+        allowed_groups = (
+            {name.strip() for name in curator.group_names.split(",") if name.strip()}
+            if curator is not None
+            else set()
+        )
+        if (
+            lesson.created_by_curator_id != user_id
+            or lesson.group_name not in allowed_groups
+        ):
+            raise HTTPException(status_code=403, detail="Нет доступа к этому QR-коду")
+
     mark_url = f"{str(request.base_url).rstrip('/')}/mark/{lesson.qr_token}"
     return qr_png(mark_url)
 
