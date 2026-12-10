@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}QR-посещаемость{% endblock %}</title>
+    <link href="/static/bootstrap.min.css" rel="stylesheet">
+    <link href="/static/tom-select.bootstrap5.min.css" rel="stylesheet">
+    <link href="/static/style.css" rel="stylesheet">
+  </head>
+  <body>
+    <main class="container py-4">
+      {% if request.session.get("flash") %}
+      <div class="alert alert-warning" role="alert">{{ request.session.pop("flash") }}</div>
+      {% endif %}
+      {% block content %}{% endblock %}
+    </main>
+    <script src="/static/tom-select.complete.min.js"></script>
+    <script>
+      function enhanceSelect(select) {
+        if (select.tomselect) return;
+        const settings = {
+          create: false,
+          placeholder: select.dataset.placeholder || "",
+          maxOptions: 100,
+        };
+        if (select.id === "role" || select.classList.contains("user-select")) {
+          settings.controlInput = '<input type="text" autocomplete="off" readonly inputmode="none" />';
+          settings.searchField = [];
+        }
+        new TomSelect(select, settings);
+      }
+
+      document.querySelectorAll("select.form-select:not(.user-select)").forEach(enhanceSelect);
+
+      const roleSelect = document.querySelector("#role");
+      if (roleSelect) {
+        const userSelects = document.querySelectorAll(".user-select");
+        userSelects.forEach((select) => {
+          if (!select.closest(".d-none")) enhanceSelect(select);
+        });
+
+        roleSelect.addEventListener("change", () => {
+          userSelects.forEach((select) => {
+            const active = select.dataset.role === roleSelect.value;
+            const container = select.closest(".mb-3");
+            container.classList.toggle("d-none", !active);
+            select.required = active;
+
+            if (active) {
+              select.disabled = false;
+              enhanceSelect(select);
+              select.tomselect.enable();
+            } else {
+              if (select.tomselect) {
+                select.tomselect.clear(true);
+                select.tomselect.disable();
+              } else {
+                select.value = "";
+              }
+              select.disabled = true;
+            }
+          });
+        });
+      }
+    </script>
+  </body>
+</html>

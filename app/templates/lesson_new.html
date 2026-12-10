@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+
+{% block title %}Новое занятие{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-8 col-lg-6">
+    <div class="card shadow-sm">
+      <div class="card-body p-4">
+        <h1 class="h4 mb-4">Создать занятие</h1>
+        <p class="text-muted">{{ teacher.discipline }}</p>
+        <form method="post" action="/lessons">
+          <div class="mb-3">
+            <label class="form-label" for="group_name">Группа</label>
+            <select class="form-select" id="group_name" name="group_name" required>
+              <option value="">Выберите группу</option>
+              {% for group_name in group_names %}
+              <option value="{{ group_name }}">{{ group_name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="starts_at">Время начала</label>
+            <input class="form-control" type="datetime-local" id="starts_at" name="starts_at" value="{{ default_start }}" required>
+          </div>
+          <div class="d-flex gap-2">
+            <button class="btn btn-primary" type="submit">Создать занятие</button>
+            <a class="btn btn-outline-secondary" href="/">Назад</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

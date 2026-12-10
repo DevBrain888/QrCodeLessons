@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+
+{% block title %}Отметка посещаемости{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-8 col-lg-6">
+    <div class="card shadow-sm">
+      <div class="card-body p-4">
+        <p class="text-uppercase text-muted small mb-2">Отметка посещаемости</p>
+        <h1 class="h4 mb-1">{{ lesson.discipline }}</h1>
+        <p class="text-muted mb-4">{{ lesson.group_name }} · {{ lesson.starts_at.strftime("%d.%m.%Y, %H:%M") }}</p>
+
+        <div class="alert {{ 'alert-success' if window_open else 'alert-warning' }}" role="status">
+          <strong>{{ window_message }}</strong>
+          {% if window_open %}
+          <div class="mt-1">Выберите своё ФИО и нажмите «Отметиться».</div>
+          {% endif %}
+        </div>
+
+        {% if students %}
+        <form method="post" action="/mark/{{ lesson.qr_token }}">
+          <div class="mb-3">
+            <label class="form-label" for="student_id">Ваше ФИО</label>
+            <select class="form-select" id="student_id" name="student_id" required {% if not window_open %}disabled{% endif %}>
+              <option value="" selected disabled>Выберите себя из списка</option>
+              {% for student in students %}
+              <option value="{{ student.id }}">{{ student.full_name }}</option>
+              {% endfor %}
+            </select>
+            <div class="form-text">В списке только студенты группы {{ lesson.group_name }}. Не выбирайте другого человека.</div>
+          </div>
+          <button class="btn btn-primary w-100" type="submit" {% if not window_open %}disabled{% endif %}>Отметиться</button>
+        </form>
+        {% else %}
+        <div class="alert alert-secondary mb-0">Для этой группы пока не добавлены студенты.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

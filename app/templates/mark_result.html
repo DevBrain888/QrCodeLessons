@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+
+{% block title %}Результат отметки{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-8 col-lg-6">
+    <div class="card shadow-sm">
+      <div class="card-body p-4 text-center">
+        <div class="alert {{ 'alert-success' if success else 'alert-warning' }}" role="status">
+          <h1 class="h5">{{ title }}</h1>
+          <p class="mb-0">{{ message }}</p>
+        </div>
+        {% if success %}
+        <p class="mb-1">{{ student.full_name }}</p>
+        <p class="text-muted">{{ lesson.discipline }} · {{ lesson.group_name }}</p>
+        <a class="btn btn-outline-primary" href="/mark/{{ lesson.qr_token }}">Вернуться к странице занятия</a>
+        {% else %}
+        <a class="btn btn-primary" href="/mark/{{ lesson.qr_token }}">Назад к отметке</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

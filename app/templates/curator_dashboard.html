@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{% block title %}Занятия куратора{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h1 class="h3 mb-1">Занятия моих групп</h1>
+    <p class="text-muted mb-0">{{ curator.full_name }} · {{ group_names }}</p>
+  </div>
+  <a class="btn btn-outline-danger" href="/logout">Выйти</a>
+</div>
+
+<div class="card shadow-sm mb-4">
+  <div class="card-body">
+    <h2 class="h5">Выгрузить отчёт по группе</h2>
+    <p class="text-muted">Выберите группу и период. В отчёт попадут все занятия и студенты группы за эти даты.</p>
+    <form method="get" action="/curator/export.csv" class="row g-3 align-items-end">
+      <div class="col-md-3">
+        <label class="form-label" for="group_name">Группа</label>
+        <select class="form-select" id="group_name" name="group_name" required>
+          {% for group in groups %}
+          <option value="{{ group }}">{{ group }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label" for="from_date">С даты</label>
+        <input class="form-control" type="date" id="from_date" name="from_date" value="{{ default_from_date }}" required>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label" for="to_date">По дату</label>
+        <input class="form-control" type="date" id="to_date" name="to_date" value="{{ default_to_date }}" required>
+      </div>
+      <div class="col-md-3">
+        <button class="btn btn-primary w-100" type="submit">Скачать CSV</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% if not lessons %}
+<div class="alert alert-secondary">Занятий пока нет.</div>
+{% else %}
+<div class="list-group">
+  {% for lesson in lessons %}
+  <a class="list-group-item list-group-item-action" href="/lessons/{{ lesson.id }}">
+    {{ lesson.discipline }} · {{ lesson.group_name }} · {{ lesson.starts_at.strftime("%d.%m.%Y %H:%M") }}
+  </a>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

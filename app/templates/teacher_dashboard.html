@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+
+{% block title %}Занятия преподавателя{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h1 class="h3 mb-1">Мои занятия</h1>
+    <p class="text-muted mb-0">{{ teacher.full_name }} · {{ teacher.discipline }}</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a class="btn btn-primary" href="/lessons/new">Создать занятие</a>
+    <a class="btn btn-outline-danger" href="/logout">Выйти</a>
+  </div>
+</div>
+
+{% if not lessons %}
+<div class="alert alert-secondary">Занятий пока нет.</div>
+{% else %}
+<div class="list-group">
+  {% for lesson in lessons %}
+  <a class="list-group-item list-group-item-action" href="/lessons/{{ lesson.id }}">
+    {{ lesson.discipline }} · {{ lesson.group_name }} · {{ lesson.starts_at.strftime("%d.%m.%Y %H:%M") }}
+  </a>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

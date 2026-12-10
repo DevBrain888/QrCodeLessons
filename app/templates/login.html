@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block title %}Вход{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-6 col-lg-5">
+    <div class="card shadow-sm">
+      <div class="card-body p-4">
+        <h1 class="h4 mb-4">Вход в систему</h1>
+        <form method="post" action="/login">
+          <div class="mb-3">
+            <label class="form-label" for="role">Роль</label>
+            <select class="form-select no-search-select" id="role" name="role" data-placeholder="Выберите роль" required>
+              <option value="" selected disabled>Выберите роль</option>
+              <option value="teacher">Преподаватель</option>
+              <option value="curator">Куратор</option>
+            </select>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label" for="teacher_id">Преподаватель</label>
+            <select class="form-select user-select no-search-select" id="teacher_id" name="user_id" data-role="teacher" data-placeholder="Выберите ФИО">
+              <option value="" selected disabled>Выберите ФИО</option>
+              {% for teacher in teachers %}
+              <option value="{{ teacher.id }}">{{ teacher.full_name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="mb-3 d-none">
+            <label class="form-label" for="curator_id">Куратор</label>
+            <select class="form-select user-select no-search-select" id="curator_id" name="curator_id" data-role="curator" data-placeholder="Выберите ФИО" disabled>
+              <option value="" selected disabled>Выберите ФИО</option>
+              {% for curator in curators %}
+              <option value="{{ curator.id }}">{{ curator.full_name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <button class="btn btn-primary w-100" type="submit">Войти</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

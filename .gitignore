@@ -1,0 +1,35 @@
+# --- Виртуальное окружение uv / Python ---
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# --- Настройки PyCharm (IDE) ---
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.swp
+
+# --- Переменные окружения и секреты (КРИТИЧЕСКИ ВАЖНО) ---
+.env
+.env.[a-zA-Z]*
+!.env.example
+secrets.toml
+
+# --- Базы данных (Если используешь локально для тестов) ---
+*.db
+*.sqlite3
+*.sqlite
+
+# --- Логи и дампы ---
+*.log
+htmlcov/
+.coverage
+.coverage.*
+reports/
